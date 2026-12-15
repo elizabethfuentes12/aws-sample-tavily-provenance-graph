@@ -60,6 +60,46 @@ AgentCore documents Tavily as a [built-in integration template](https://docs.aws
 
 The operations in `schemas/tavily-openapi.json` are ours, not the template's. Gateway turns each `operationId` and `description` into the tool name and description the model reads on every call, so they follow tool-design practice: what the tool does, when to use it and when not, what each parameter means, what comes back. They are the same as the local notebook's `@tool` functions (`tests/test_static.py` checks names, descriptions and parameters). Gateway names them `tavily___search_web` and `tavily___read_web_page`. Only five search parameters are exposed, and no oneOf/anyOf or `securitySchemes`, as Gateway requires.
 
+### Can I use AgentCore Web Search instead of Tavily?
+
+Yes, as a second target on the same Gateway. This demo keeps Tavily as the default. [Web Search on AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) is a managed Gateway connector, generally available ([launch post](https://aws.amazon.com/blogs/machine-learning/introducing-web-search-on-amazon-bedrock-agentcore/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)). You don't need an API key, an OpenAPI schema or an AgentCore Identity provider, because the Gateway calls it with its own IAM role. Each result has `title`, `url`, `publishedDate` and `text`, so every fact still gets a source URL. It only searches; there is no `read_web_page` equivalent. Pricing is $7 per 1,000 queries after a monthly free tier ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)). Regions: us-east-1, us-east-2, us-west-2, eu-west-1, ap-southeast-2, ap-northeast-1 and AWS GovCloud (US-West).
+
+Run this in `deploy_with_boto3.ipynb` after the Gateway cell. It uses the notebook's `iam`, `control`, `account`, `gateway_id`, `REGION` and `GATEWAY_ROLE_NAME`:
+
+```python
+WEB_SEARCH_TARGET = "amazon-web-search"
+
+# 1. Let the Gateway role call Web Search, next to its Tavily key policy
+iam.put_role_policy(
+    RoleName=GATEWAY_ROLE_NAME,
+    PolicyName="web-search-outbound",
+    PolicyDocument=json.dumps({"Version": "2012-10-17", "Statement": [
+        {"Effect": "Allow", "Action": "bedrock-agentcore:InvokeGateway",
+         "Resource": f"arn:aws:bedrock-agentcore:{REGION}:{account}:gateway/{gateway_id}"},
+        {"Effect": "Allow", "Action": "bedrock-agentcore:InvokeWebSearch",
+         "Resource": f"arn:aws:bedrock-agentcore:{REGION}:aws:tool/web-search.v1"},
+    ]}),
+)
+
+# 2. Add the connector target
+control.create_gateway_target(
+    gatewayIdentifier=gateway_id,
+    name=WEB_SEARCH_TARGET,
+    targetConfiguration={"mcp": {"connector": {
+        "source": {"connectorId": "web-search"},
+        "configurations": [{"name": "WebSearch", "parameterValues": {}}],
+    }}},
+    credentialProviderConfigurations=[{"credentialProviderType": "GATEWAY_IAM_ROLE"}],
+)
+```
+
+The agent won't use the new tool until you change two lines and rebuild the package:
+
+- `agent/research_agent.py`: let the new target through the filter, `tool_filters={"allowed": [re.compile(r"^(tavily|amazon-web-search)___")]}`.
+- `web_facts_store.py`, in both demos (a test keeps them identical): add the Web Search tool name to `WEB_TOOL_SUFFIXES`. If you skip this, the hook never records the URLs that Web Search returns, and `add()` drops those facts as "source not returned by a web tool". The docs name the tool `WebSearch`, so on Gateway it becomes `amazon-web-search___WebSearch`. Check the name with `tools/list` before you rely on it.
+
+The cleanup section already deletes every target and inline policy. The CDK path isn't covered here: the docs show the connector target only for boto3 and the AWS CLI.
+
 ### How do I see traces?
 
 The package includes the AWS Distro for OpenTelemetry (`aws-opentelemetry-distro>=0.18.0`, plus `strands-agents[otel]`), and every deploy path starts the agent with `entryPoint: ["opentelemetry-instrument", "research_agent.py"]`, as the [direct code deployment guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-code-deploy-python.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) shows. Spans for the agent loop, each model call, `recall_web_facts`, the Gateway tools and the memory injection go to the `spans` stream of the runtime's log group and to the GenAI Observability dashboard in CloudWatch. One-time account setup: turn on [CloudWatch Transaction Search](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
