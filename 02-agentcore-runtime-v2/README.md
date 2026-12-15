@@ -38,11 +38,11 @@ All three create:
 | IAM execution role for the Runtime | logs, X-Ray, Bedrock models, plus invoke this gateway, read this secret, read this code object |
 | AgentCore Runtime, platform version V2 | runs `research_agent.py` from a .zip, network mode PUBLIC |
 
-The notebooks also create a private S3 bucket (all public access blocked) for the code package. CDK uses its bootstrap bucket. The CDK path creates its secrets in `cdk/deploy.sh`, outside the template, so no secret value appears in a template.
+The notebooks also create a private S3 bucket (all public access blocked, TLS only) for the code package. CDK uses its bootstrap bucket. The CDK path creates its secrets in `cdk/deploy.sh`, outside the template, so no secret value appears in a template.
 
 ### Build the code package (all paths)
 
-`build_package.sh` installs the agent's dependencies as linux/arm64 wheels (`uv pip install --python-platform aarch64-manylinux2014 --python-version 3.12 --only-binary=:all:`), copies `agent/*.py` next to them and writes `build/package/` (for CDK) and `build/agent-code.zip` (for S3). It needs `uv` and `zip`, not Docker. The notebooks and `cdk/deploy.sh` call it for you. The package is about 117 MB unzipped and 41 MB zipped; the limits are 750 MB and 250 MB.
+`build_package.sh` installs the agent's dependencies as linux/arm64 wheels (`uv pip install --python-platform aarch64-manylinux2014 --python-version 3.12 --only-binary=:all:`), copies `agent/*.py` next to them and writes `build/package/` (for CDK) and `build/agent-code.zip` (for S3). It needs `uv` and `zip`, not Docker. The notebooks and `cdk/deploy.sh` call it for you. The package is about 148 MB unzipped and 52 MB zipped; the limits are 750 MB and 250 MB.
 
 ## Architecture
 

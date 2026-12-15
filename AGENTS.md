@@ -128,7 +128,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
   example); CDK role also gets `logs:PutResourcePolicy` on `/aws/bedrock-agentcore/runtimes/*` so spans land in the agent's
   log group. Verified live: one invocation produced 27 spans (invoke_agent, chat with Bedrock, recall_web_facts,
   tavily___search_web, MCP calls, memory.search/inject). `test_observability_is_on_in_every_deploy_path` guards it.
-  Package grew to 144 MB unzipped / 51 MB zipped.
+  Package grew to 144 MB unzipped / 51 MB zipped (148 / 52 MB on 2026-11-20 with the latest unpinned deps).
 - `WebFactsGraph.dropped` keeps refused facts with the reason; the notebook prints them under "What the agent stored". Added after an empty graph in Kiro: an old kernel had the previous store (tavily_* tool names), so every fact was refused silently. Restart the kernel after pulling.
 - Root README rewritten 2026-11-19 with three diagrams in `images/` (turn flow and graph model in D2, AWS architecture in draw.io with AWS4 icons); nothing account-specific in it.
 - No credential values in the repo, not even fake ones (GitGuardian flagged fake Neo4j test values on 2026-11-19): offline
@@ -137,3 +137,4 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 - Notebook code buckets block public access and deny non-TLS requests (`aws:SecureTransport`); the offline tests assert it.
 - Fixed: `cdk bootstrap --quiet` is not a valid flag (removed). The notebook's `%pip` cell fails in a uv venv without pip; harmless.
 - Teardown: `AWS_PROFILE=<profile> cdk/destroy.sh`.
+- Review 2026-11-20: 20 offline tests and `cdk synth` pass; a Deny-only TLS bucket policy was accepted by S3 with block-public-policy on (IsPublic=false). READMEs: package size, "TLS only", stale "Tavily MCP" in Demo 01.
