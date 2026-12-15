@@ -83,11 +83,13 @@ def test_boto3_trust_and_permissions_are_scoped(monkeypatch, tmp_path):
     for needed in ("bedrock-agentcore:InvokeGateway", "secretsmanager:GetSecretValue", "bedrock:InvokeModel", "s3:GetObject"):
         assert needed in runtime_policy
     bucket_policy = [p for op, p in recorder.calls if op == "PutBucketPolicy"]
-    assert len(bucket_policy) == 1 and _denies_insecure_transport(json.loads(bucket_policy[0]["Policy"]))
+    assert len(bucket_policy) == 1
+    assert _denies_insecure_transport(json.loads(bucket_policy[0]["Policy"]), bucket_policy[0]["Bucket"])
 
 
-def _denies_insecure_transport(document):
+def _denies_insecure_transport(document, bucket):
     return any(s["Effect"] == "Deny" and s["Condition"] == {"Bool": {"aws:SecureTransport": "false"}}
+               and {f"arn:aws:s3:::{bucket}", f"arn:aws:s3:::{bucket}/*"} <= set(s["Resource"])
                for s in document["Statement"])
 
 
@@ -151,7 +153,7 @@ def test_cli_json_files_match_the_api_shapes():
     files = _cli_json_files()
     assert {"gateway-trust.json", "gateway-policy.json", "runtime-trust.json", "runtime-policy.json", "runtime-artifact.json",
             "runtime-env.json", "target-credentials.json", "bucket-policy.json"} <= set(files)
-    assert _denies_insecure_transport(files["bucket-policy.json"])
+    assert _denies_insecure_transport(files["bucket-policy.json"], "x")
     creds = offline_credentials()
     control = boto3.client("bedrock-agentcore-control", region_name="us-east-1", aws_access_key_id=creds["AWS_ACCESS_KEY_ID"],
                            aws_secret_access_key=creds["AWS_SECRET_ACCESS_KEY"])

@@ -73,8 +73,8 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 - Gateway trust condition uses `gateway/<name>-*` (the gateway ID is `<name>-<suffix>`). Runtime names: letters, digits, `_`.
 - AuraDB on macOS: set `SSL_CERT_FILE` to `certifi.where()` before connecting (macOS `/etc/ssl/cert.pem` lacks
   SSL.com TLS RSA Root CA 2022). Never use `neo4j+ssc` or disable verification.
-- `WebFactsGraph.clear()` deletes only `WebFact`, `WebEntity`, `WebSource` (prefixed so a shared AuraDB with neo4j-agent-memory's `Entity`/`Fact` is never touched). No Docker on this machine; do not touch the Neo4j
-  Desktop DBMS on 7474/7687/7688. Constructs folder is `stack_constructs`.
+- `WebFactsGraph.clear()` deletes only `WebFact`, `WebEntity`, `WebSource` (prefixed so a shared AuraDB with neo4j-agent-memory's `Entity`/`Fact` is never touched). Docker isn't required.
+  Constructs folder is `stack_constructs`.
 
 ## Runtime sessions
 - `research_agent.py` keeps ONE Agent per runtime session (module global `session_agent`, created on the first request
