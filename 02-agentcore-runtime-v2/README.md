@@ -64,12 +64,12 @@ The operations in `schemas/tavily-openapi.json` are ours, not the template's. Ga
 
 Yes, as a second target on the same Gateway. This demo keeps Tavily as the default. [Web Search on AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) is a managed Gateway connector, generally available ([launch post](https://aws.amazon.com/blogs/machine-learning/introducing-web-search-on-amazon-bedrock-agentcore/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)). You don't need an API key, an OpenAPI schema or an AgentCore Identity provider, because the Gateway calls it with its own IAM role. Each result has `title`, `url`, `publishedDate` and `text`, so every fact still gets a source URL. It only searches; there is no `read_web_page` equivalent. Pricing is $7 per 1,000 queries after a monthly free tier ([pricing](https://aws.amazon.com/bedrock/agentcore/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)). Regions: us-east-1, us-east-2, us-west-2, eu-west-1, ap-southeast-2, ap-northeast-1 and AWS GovCloud (US-West).
 
-Run this in `deploy_with_boto3.ipynb` after the Gateway cell. It uses the notebook's `iam`, `control`, `account`, `gateway_id`, `REGION` and `GATEWAY_ROLE_NAME`:
+Run this in `deploy_with_boto3.ipynb` after the Gateway cell. It uses the notebook's `iam`, `control`, `account`, `gateway_id`, `REGION`, `GATEWAY_ROLE_NAME`, `time` and `wait_for`:
 
 ```python
 WEB_SEARCH_TARGET = "amazon-web-search"
 
-# 1. Let the Gateway role call Web Search, next to its Tavily key policy
+# 1. Let the Gateway role call Web Search, next to its Tavily key policy (both actions as in the launch post)
 iam.put_role_policy(
     RoleName=GATEWAY_ROLE_NAME,
     PolicyName="web-search-outbound",
@@ -80,9 +80,10 @@ iam.put_role_policy(
          "Resource": f"arn:aws:bedrock-agentcore:{REGION}:aws:tool/web-search.v1"},
     ]}),
 )
+time.sleep(10)  # IAM propagation, as in the Gateway role cell
 
 # 2. Add the connector target
-control.create_gateway_target(
+target_id = control.create_gateway_target(
     gatewayIdentifier=gateway_id,
     name=WEB_SEARCH_TARGET,
     targetConfiguration={"mcp": {"connector": {
@@ -90,10 +91,11 @@ control.create_gateway_target(
         "configurations": [{"name": "WebSearch", "parameterValues": {}}],
     }}},
     credentialProviderConfigurations=[{"credentialProviderType": "GATEWAY_IAM_ROLE"}],
-)
+)["targetId"]
+wait_for(lambda: control.get_gateway_target(gatewayIdentifier=gateway_id, targetId=target_id), "target")
 ```
 
-The agent won't use the new tool until you change two lines and rebuild the package:
+The agent won't use the new tool until you make three small edits. Make them before the build cell (cell 14). If the runtime is already deployed, rebuild, re-upload, and call `control.update_agent_runtime` with the create cell's arguments (`agentRuntimeId=runtime_id` instead of `agentRuntimeName`), then wait for `READY`; a new version takes a new V2 snapshot. Rebuilding alone doesn't change a running runtime.
 
 - `agent/research_agent.py`: let the new target through the filter, `tool_filters={"allowed": [re.compile(r"^(tavily|amazon-web-search)___")]}`.
 - `web_facts_store.py`, in both demos (a test keeps them identical): add the Web Search tool name to `WEB_TOOL_SUFFIXES`. If you skip this, the hook never records the URLs that Web Search returns, and `add()` drops those facts as "source not returned by a web tool". The docs name the tool `WebSearch`, so on Gateway it becomes `amazon-web-search___WebSearch`. Check the name with `tools/list` before you rely on it.
@@ -110,7 +112,7 @@ V2 starts the agent from a snapshot taken after startup ([optimize for V2](https
 
 | Startup (in the snapshot) | Per request (in the handler) |
 |---------------------------|------------------------------|
-| imports, the Bedrock model client, the Neo4j driver and `WebFactsGraph` (schema and full-text index), then `app.run()` | the Gateway `MCPClient` and the `Agent`, so tools added to the Gateway later appear without a redeploy |
+| imports, the Bedrock model client, the Neo4j driver and `WebFactsGraph` (schema and full-text index), then `app.run()` | the Gateway `MCPClient` and the `Agent`, so tools added to the Gateway later appear without a redeploy (if the tool filter allows their target) |
 
 The store generates fact ids and timestamps inside `add()`, per call, never at startup. If AuraDB is unreachable at startup, the process fails and runtime creation reports a health check error (the agent must be healthy within 120 seconds). V2 create and update take several minutes, because the runtime prepares a snapshot; all three paths poll until `READY`.
 
