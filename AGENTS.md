@@ -30,14 +30,14 @@ uv venv && uv pip install -r requirements.txt jupyter
 uv run jupyter lab deploy_with_boto3.ipynb      # or deploy_with_cli.ipynb; cleanup is the last section (CONFIRM_DELETE)
 ./cdk/deploy.sh && uv run python invoke_agent.py --series     # CDK path; ./cdk/destroy.sh removes it
 uv run pytest                                   # offline: static checks + notebooks vs botocore model / stub aws CLI
-# CDK synth only: ./build_package.sh && cd cdk && source .venv/bin/activate && CDK_DEFAULT_ACCOUNT=111111111111 CDK_DEFAULT_REGION=us-east-1 cdk synth
+# CDK synth only: ./build_package.sh && cd cdk && source .venv/bin/activate && CDK_DEFAULT_ACCOUNT=<account-id> CDK_DEFAULT_REGION=us-east-1 cdk synth
 ```
 
 ## Dependencies and configuration
 Python 3.10+ (package built for 3.12 arm64), uv. Demo 01: `strands-agents[openai]>=1.65` (MemoryManager, ModelExtractor),
 `neo4j>=5.28`, `python-dotenv`, `pytest`, `jupyter`. Runtime adds `bedrock-agentcore`, `mcp-proxy-for-aws>=1.8`, `boto3`. Deploy side: boto3 `>=1.43.95` (first with `platformVersion` in `CreateAgentRuntime`), AWS CLI v2 `>=2.36.46` (first with `--platform-version`), `uv`, `zip`, `nbformat` (tests).
 CDK: `aws-cdk-lib==2.273.0` (first with Runtime `platform_version`, schema 54, works with CDK CLI 2.1126.0).
-Keys come from the shell: `OPENAI_API_KEY`, `TAVILY_API_KEY` or `TAVILY_KEY` (Eli's shell exports `TAVILY_KEY`).
+Keys come from the shell: `OPENAI_API_KEY`, `TAVILY_API_KEY` (`TAVILY_KEY` also works).
 Demo 01 `.env`: only `NEO4J_URI`, `NEO4J_USERNAME` (or `NEO4J_USER`), `NEO4J_PASSWORD`, `NEO4J_DATABASE`; AuraDB block
 active and local block commented in `.env.example`; switching is only `.env` values. `load_dotenv()` without override.
 Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy.sh`, outside CDK): `tavily-graph-agent/tavily-api-key`,
@@ -73,15 +73,14 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 - Gateway trust condition uses `gateway/<name>-*` (the gateway ID is `<name>-<suffix>`). Runtime names: letters, digits, `_`.
 - AuraDB on macOS: set `SSL_CERT_FILE` to `certifi.where()` before connecting (macOS `/etc/ssl/cert.pem` lacks
   SSL.com TLS RSA Root CA 2022). Never use `neo4j+ssc` or disable verification.
-- `WebFactsGraph.clear()` deletes only `WebFact`, `WebEntity`, `WebSource` (prefixed so a shared AuraDB with neo4j-agent-memory's `Entity`/`Fact` is never touched). No Docker on this machine; do not touch the Neo4j
-  Desktop DBMS on 7474/7687/7688. Constructs folder is `stack_constructs`.
+- `WebFactsGraph.clear()` deletes only `WebFact`, `WebEntity`, `WebSource` (prefixed so a shared AuraDB with neo4j-agent-memory's `Entity`/`Fact` is never touched). Docker isn't required.
+  Constructs folder is `stack_constructs`.
 
 ## Runtime sessions
 - `research_agent.py` keeps ONE Agent per runtime session (module global `session_agent`, created on the first request
   after the V2 restore): same `runtimeSessionId` = same conversation (like `researcher`), new id = new Agent, same graph
   (like `new_session`). `test_deployed_agent.ipynb` (built by `scripts/build_test_deployed_notebook.py`) exercises it.
 - Local notebook is built by `scripts/build_local_notebook.py` (edit cells there, not in the .ipynb).
-- NOT deployed or tested against AWS yet (credentials expired); deploy needs Eli's choice of profile/account.
 
 ## Current state (2026-11-17)
 - Rebuilt on the Strands harness after Eli's review (previous version had a hidden `build_agent`, hand-seeded facts,
@@ -107,9 +106,9 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 - Offline only: 17 tests pass, `cdk synth` works, notebooks validated against botocore 1.44.5 / AWS CLI 2.40.3. Still not run live.
 
 ## Live deploy (2026-11-19, CDK path)
-- Deployed `TavilyGraphAgentStack` with `cdk/deploy.sh` to AWS profile `demo-embeddings`, us-east-1 (never `eli-personal`).
+- Deployed `TavilyGraphAgentStack` with `cdk/deploy.sh` to us-east-1 (`AWS_PROFILE=<profile>`).
   290 s; runtime `tavily_graph_agent-*`, gateway `tavily-graph-agent-*`. Secrets `tavily-graph-agent/*` hold the AuraDB
-  password that must be reset; after the reset update the `tavily-graph-agent/neo4j-aura` secret.
+  credentials; after rotating the AuraDB password update the `tavily-graph-agent/neo4j-aura` secret.
 - `test_deployed_agent.ipynb` passed end to end against AuraDB: session A, 5 questions, history kept (turns 1..5, recalls
   the first question); graph had 23 facts; session B (new runtime session) answered the Tesla question with 0 searches.
 - Correction: `tools_used` came from `result.metrics.tool_metrics`, which accumulates over the session's Agent, so every
@@ -129,11 +128,13 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
   example); CDK role also gets `logs:PutResourcePolicy` on `/aws/bedrock-agentcore/runtimes/*` so spans land in the agent's
   log group. Verified live: one invocation produced 27 spans (invoke_agent, chat with Bedrock, recall_web_facts,
   tavily___search_web, MCP calls, memory.search/inject). `test_observability_is_on_in_every_deploy_path` guards it.
-  Package grew to 144 MB unzipped / 51 MB zipped.
+  Package grew to 144 MB unzipped / 51 MB zipped (148 / 52 MB on 2026-11-20 with the latest unpinned deps).
 - `WebFactsGraph.dropped` keeps refused facts with the reason; the notebook prints them under "What the agent stored". Added after an empty graph in Kiro: an old kernel had the previous store (tavily_* tool names), so every fact was refused silently. Restart the kernel after pulling.
 - Root README rewritten 2026-11-19 with three diagrams in `images/` (turn flow and graph model in D2, AWS architecture in draw.io with AWS4 icons); nothing account-specific in it.
 - No credential values in the repo, not even fake ones (GitGuardian flagged fake Neo4j test values on 2026-11-19): offline
   tests take TAVILY_API_KEY / NEO4J_* from the environment or generate random ones (`offline_credentials()` in
-  `tests/notebook_offline.py`); AWS keys in tests are always random; `.env.example` has empty values.
+  `tests/notebook_offline.py`); AWS keys and the fake account ID (`FAKE_ACCOUNT`) in tests are always random; `.env.example` has empty values.
+- Notebook code buckets block public access and deny non-TLS requests (`aws:SecureTransport`); the offline tests assert it.
 - Fixed: `cdk bootstrap --quiet` is not a valid flag (removed). The notebook's `%pip` cell fails in a uv venv without pip; harmless.
-- Teardown: `AWS_PROFILE=demo-embeddings cdk/destroy.sh`.
+- Teardown: `AWS_PROFILE=<profile> cdk/destroy.sh`.
+- Review 2026-11-20: 20 offline tests and `cdk synth` pass; a Deny-only TLS bucket policy was accepted by S3 with block-public-policy on (IsPublic=false). READMEs: package size, "TLS only", stale "Tavily MCP" in Demo 01.

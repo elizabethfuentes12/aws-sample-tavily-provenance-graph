@@ -14,7 +14,7 @@ import subprocess
 import nbformat
 import pytest
 
-from notebook_offline import Recorder, offline_credentials, run_notebook
+from notebook_offline import FAKE_ACCOUNT, Recorder, offline_credentials, run_notebook
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BOTO3_NB = ROOT / "deploy_with_boto3.ipynb"
@@ -56,7 +56,7 @@ def test_boto3_calls_validate_and_follow_the_docs(monkeypatch, tmp_path):
     key = params["CreateGatewayTarget"]["credentialProviderConfigurations"][0]
     assert key["credentialProviderType"] == "API_KEY"
     assert key["credentialProvider"]["apiKeyCredentialProvider"] == {
-        "providerArn": "arn:aws:fake:us-east-1:123456789012:fake/fake", "credentialLocation": "HEADER",
+        "providerArn": f"arn:aws:fake:us-east-1:{FAKE_ACCOUNT}:fake/fake", "credentialLocation": "HEADER",
         "credentialParameterName": "Authorization", "credentialPrefix": "Bearer "}
     assert json.loads(params["CreateGatewayTarget"]["targetConfiguration"]["mcp"]["openApiSchema"]["inlinePayload"]) == \
         json.loads((ROOT / "schemas" / "tavily-openapi.json").read_text())
@@ -64,7 +64,7 @@ def test_boto3_calls_validate_and_follow_the_docs(monkeypatch, tmp_path):
     assert len(invoked) == 5 and len({p["runtimeSessionId"] for p in invoked}) == 5
     assert all(len(p["runtimeSessionId"]) >= 33 for p in invoked)
     # the account ID never reaches the notebook's printed output helper
-    assert namespace["mask"](namespace["BUCKET"]).count("123456789012") == 0
+    assert namespace["mask"](namespace["BUCKET"]).count(FAKE_ACCOUNT) == 0
 
 
 def test_boto3_trust_and_permissions_are_scoped(monkeypatch, tmp_path):
@@ -82,6 +82,15 @@ def test_boto3_trust_and_permissions_are_scoped(monkeypatch, tmp_path):
     runtime_policy = json.dumps(policies[-1])
     for needed in ("bedrock-agentcore:InvokeGateway", "secretsmanager:GetSecretValue", "bedrock:InvokeModel", "s3:GetObject"):
         assert needed in runtime_policy
+    bucket_policy = [p for op, p in recorder.calls if op == "PutBucketPolicy"]
+    assert len(bucket_policy) == 1
+    assert _denies_insecure_transport(json.loads(bucket_policy[0]["Policy"]), bucket_policy[0]["Bucket"])
+
+
+def _denies_insecure_transport(document, bucket):
+    return any(s["Effect"] == "Deny" and s["Condition"] == {"Bool": {"aws:SecureTransport": "false"}}
+               and {f"arn:aws:s3:::{bucket}", f"arn:aws:s3:::{bucket}/*"} <= set(s["Resource"])
+               for s in document["Statement"])
 
 
 def test_boto3_cleanup_is_guarded_and_reverse_order(monkeypatch, tmp_path):
@@ -143,7 +152,8 @@ def test_cli_json_files_match_the_api_shapes():
     from botocore.validate import validate_parameters
     files = _cli_json_files()
     assert {"gateway-trust.json", "gateway-policy.json", "runtime-trust.json", "runtime-policy.json", "runtime-artifact.json",
-            "runtime-env.json", "target-credentials.json"} <= set(files)
+            "runtime-env.json", "target-credentials.json", "bucket-policy.json"} <= set(files)
+    assert _denies_insecure_transport(files["bucket-policy.json"], "x")
     creds = offline_credentials()
     control = boto3.client("bedrock-agentcore-control", region_name="us-east-1", aws_access_key_id=creds["AWS_ACCESS_KEY_ID"],
                            aws_secret_access_key=creds["AWS_SECRET_ACCESS_KEY"])
@@ -173,19 +183,20 @@ svc, cmd = (args + ["", ""])[:2]
 opt = lambda name: args[args.index(name) + 1] if name in args else None
 q = opt("--query") or ""
 gone = (log / f"gone-{cmd.replace('delete-', 'get-')}")
-if cmd == "get-caller-identity": print("123456789012")
-elif cmd == "create-secret": print("arn:aws:secretsmanager:us-east-1:123456789012:secret:x")
+acct = os.environ["FAKE_ACCOUNT"]
+if cmd == "get-caller-identity": print(acct)
+elif cmd == "create-secret": print(f"arn:aws:secretsmanager:us-east-1:{acct}:secret:x")
 elif cmd == "create-api-key-credential-provider":
     assert os.path.exists(opt("--cli-input-json").removeprefix("file://")), "provider.json missing"
-    print("arn:aws:bedrock-agentcore:us-east-1:123456789012:token-vault/default/apikeycredentialprovider/x\tarn:aws:secretsmanager:us-east-1:123456789012:secret:y")
-elif cmd == "create-role": print("arn:aws:iam::123456789012:role/x")
+    print(f"arn:aws:bedrock-agentcore:us-east-1:{acct}:token-vault/default/apikeycredentialprovider/x\tarn:aws:secretsmanager:us-east-1:{acct}:secret:y")
+elif cmd == "create-role": print(f"arn:aws:iam::{acct}:role/x")
 elif cmd == "create-gateway": print("gw-1234567890")
-elif cmd == "get-gateway" and not gone.exists(): print("READY" if q == "status" else "arn:aws:bedrock-agentcore:us-east-1:123456789012:gateway/gw https://gw.example.com/mcp")
+elif cmd == "get-gateway" and not gone.exists(): print("READY" if q == "status" else f"arn:aws:bedrock-agentcore:us-east-1:{acct}:gateway/gw https://gw.example.com/mcp")
 elif cmd == "create-gateway-target": print("target-1")
 elif cmd == "get-gateway-target" and not gone.exists(): print("READY")
 elif cmd == "create-agent-runtime": print("rt-1")
 elif cmd == "get-agent-runtime" and not gone.exists():
-    print({"status": "READY", "platformVersion": "V2"}.get(q, "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/rt-1"))
+    print({"status": "READY", "platformVersion": "V2"}.get(q, f"arn:aws:bedrock-agentcore:us-east-1:{acct}:runtime/rt-1"))
 elif cmd == "invoke-agent-runtime":
     json.dump({"answer": "fake", "tools_used": []}, open(args[-1], "w")); print("{}")
 elif cmd == "list-agent-runtimes": print("rt-1")
@@ -214,7 +225,7 @@ def _run_cli_notebook(tmp_path, monkeypatch, confirm_delete):
     (tmp_path / "schemas").mkdir()
     shutil.copy(ROOT / "schemas" / "tavily-openapi.json", tmp_path / "schemas")
     (tmp_path / "build_package.sh").write_text('mkdir -p build && echo zip > build/agent-code.zip\n')
-    env = {**os.environ, "PATH": f"{bin_dir}:{pathlib.Path(sys.executable).parent}:{os.environ['PATH']}", "AWS_STUB_DIR": str(tmp_path),
+    env = {**os.environ, "PATH": f"{bin_dir}:{pathlib.Path(sys.executable).parent}:{os.environ['PATH']}", "AWS_STUB_DIR": str(tmp_path), "FAKE_ACCOUNT": FAKE_ACCOUNT,
            "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1", **offline_credentials()}
     outputs = []
     for source in _bash_cells():
@@ -234,8 +245,9 @@ def test_cli_notebook_runs_against_a_stub_cli(tmp_path, monkeypatch):
                       "iam create-role", "bedrock-agentcore-control create-gateway", "bedrock-agentcore-control create-gateway-target",
                       "s3api create-bucket", "iam create-role", "bedrock-agentcore-control create-agent-runtime"]
     assert sum(c == "bedrock-agentcore invoke-agent-runtime" for c in commands) == 5
+    assert commands.index("s3api put-bucket-policy") < commands.index("s3api put-object")
     assert not [c for c in commands if " delete-" in c], "dry run must not delete"
-    assert "[dry run]" in output and "123456789012" not in output
+    assert "[dry run]" in output and FAKE_ACCOUNT not in output
     assert "--platform-version V2" in "\n".join(calls)
     # secrets never reach a command line or a printed line
     seen = "\n".join(calls) + output

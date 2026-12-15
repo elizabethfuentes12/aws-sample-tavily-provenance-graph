@@ -75,7 +75,7 @@ uv run pytest                            # 8 deterministic tests of the store (N
 
 | File | Purpose |
 |------|---------|
-| `test_local_graph_agent.ipynb` | The walkthrough: model, Tavily MCP, store, agent, two sessions, the agent without memory |
+| `test_local_graph_agent.ipynb` | The walkthrough: model, web tools, store, agent, two sessions, the agent without memory |
 | `test_local_graph_agent.py` | The same code cells as a script |
 | `images/how-the-agent-works.png` | The per-turn diagram (source: `how-the-agent-works.d2`) |
 | `web_facts_store.py` | `WebFactsGraph`: Strands `MemoryStore` + hook on Neo4j, extraction prompt, Browser queries |
@@ -97,7 +97,7 @@ uv run pytest                            # 8 deterministic tests of the store (N
 | `ServiceUnavailable` | Neo4j is not running: `../scripts/setup_local_neo4j.sh status`. |
 | Session 2 still searches | The question's words did not match stored facts; look at `web_facts.facts()` and in Neo4j Browser. |
 
-**Tested versions:** Strands 1.65.0, `neo4j` driver 6.4.1, Neo4j Community 2026.03.1 and Neo4j AuraDB 5.27, Tavily remote MCP.
+**Tested versions:** Strands 1.65.0, `neo4j` driver 6.4.1, Neo4j Community 2026.03.1 and Neo4j AuraDB 5.27.
 
 ## Next Steps
 
