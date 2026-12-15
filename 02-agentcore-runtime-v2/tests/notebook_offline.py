@@ -43,7 +43,7 @@ import nbformat
 from botocore.validate import validate_parameters
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FAKE_ACCOUNT = "123456789012"
+FAKE_ACCOUNT = f"{secrets.randbelow(10**12):012d}"   # random per run, like the keys
 GET_AFTER_DELETE = {"DeleteAgentRuntime": "GetAgentRuntime", "DeleteGateway": "GetGateway",
                     "DeleteGatewayTarget": "GetGatewayTarget"}
 LIST_ITEM_NAME = {"ListGateways": ("CreateGateway", "name"), "ListAgentRuntimes": ("CreateAgentRuntime", "agentRuntimeName")}
