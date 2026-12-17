@@ -199,7 +199,7 @@ The notebook also reads the facts from AuraDB and stops both sessions at the end
 | A rerun fails with `already exists` | A previous run stopped halfway. Run the cleanup section (it finds resources by name), then start again. |
 | `Cloud assembly schema version mismatch` | Keep `aws-cdk-lib==2.273.0` or update the CLI (`npm i -g aws-cdk`). |
 
-**Tested versions:** boto3 1.44.5 (minimum 1.43.95), AWS CLI 2.40.3 (minimum 2.36.46), aws-cdk-lib 2.273.0 with CDK CLI 2.1126.0 (synth), Strands 1.65.0, mcp-proxy-for-aws 1.8.0, bedrock-agentcore SDK (latest at build).
+**Tested versions:** boto3 1.45.2 (minimum 1.43.95), AWS CLI 2.40.3 (minimum 2.36.46), aws-cdk-lib 2.273.0 with CDK CLI 2.1126.0 (synth), Strands 1.70.0, mcp-proxy-for-aws 2.0.1, bedrock-agentcore 1.30.0.
 
 ## References
 

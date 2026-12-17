@@ -123,7 +123,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
   questions 1-3 recall + search, follow-up "which are South Korean?" no tools, "what was my first question?" no tools;
   session B Tesla answered from `recall_web_facts` only, follow-up "which is Japanese?" no tools.
 - 28 tests pass (8 store, 20 Demo 02).
-- Observability (2026-11-19): `agent/requirements.txt` has `aws-opentelemetry-distro>=0.18.0` and `strands-agents[otel]`;
+- Observability (2026-11-19): `agent/requirements.txt` has `aws-opentelemetry-distro==0.24.0` and `strands-agents[otel]`;
   all three deploy paths use `entryPoint: ["opentelemetry-instrument", "research_agent.py"]` (docs' direct code deploy
   example); CDK role also gets `logs:PutResourcePolicy` on `/aws/bedrock-agentcore/runtimes/*` so spans land in the agent's
   log group. Verified live: one invocation produced 27 spans (invoke_agent, chat with Bedrock, recall_web_facts,
