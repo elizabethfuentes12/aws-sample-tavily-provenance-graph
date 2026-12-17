@@ -5,7 +5,7 @@ from stack_constructs import GraphAgentRuntime, TavilyGateway
 # Secrets created by deploy.sh (outside CDK, so no secret value enters a template or the CDK context).
 TAVILY_SECRET_NAME = "tavily-graph-agent/tavily-api-key"
 NEO4J_SECRET_NAME = "tavily-graph-agent/neo4j-aura"
-DEFAULT_MODEL_ID = "us.anthropic.claude-sonnet-4-5-20250929-v1:0"
+DEFAULT_MODEL_ID = "us.anthropic.claude-sonnet-4-6"
 
 
 class GraphAgentStack(Stack):

@@ -156,7 +156,7 @@ def test_observability_is_on_in_every_deploy_path():
     """AgentCore Observability needs ADOT in the package and the agent started by opentelemetry-instrument
     (https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-code-deploy-python.html)."""
     requirements = (ROOT / "agent" / "requirements.txt").read_text()
-    assert re.search(r"^aws-opentelemetry-distro>=0\.18", requirements, re.M), "ADOT >= 0.18.0 missing"
+    assert re.search(r"^aws-opentelemetry-distro(==0\.24\.0|>=0\.18)", requirements, re.M), "ADOT >= 0.18.0 missing"
     assert "strands-agents[otel]" in requirements
     cdk = (ROOT / "cdk" / "stack_constructs" / "graph_agent_runtime.py").read_text()
     assert 'RUN_WITH = ["opentelemetry-instrument"]' in cdk and "logs:PutResourcePolicy" in cdk

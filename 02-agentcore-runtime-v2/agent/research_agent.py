@@ -34,7 +34,7 @@ REGION = os.environ.get("AWS_REGION", "us-east-1")
 # ── startup (captured in the V2 snapshot) ────────────────────────────────────
 
 # AgentCore change 1: Amazon Bedrock instead of OpenAI
-model = BedrockModel(model_id=os.environ.get("BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-4-5-20250929-v1:0"),
+model = BedrockModel(model_id=os.environ.get("BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-4-6"),
                      region_name=REGION)
 
 # AgentCore change 3: AuraDB, credentials {"uri","username","password","database"} from Secrets Manager

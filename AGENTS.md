@@ -34,8 +34,8 @@ uv run pytest                                   # offline: static checks + noteb
 ```
 
 ## Dependencies and configuration
-Python 3.10+ (package built for 3.12 arm64), uv. Demo 01: `strands-agents[openai]>=1.65` (MemoryManager, ModelExtractor),
-`neo4j>=5.28`, `python-dotenv`, `pytest`, `jupyter`. Runtime adds `bedrock-agentcore`, `mcp-proxy-for-aws>=1.8`, `boto3`. Deploy side: boto3 `>=1.43.95` (first with `platformVersion` in `CreateAgentRuntime`), AWS CLI v2 `>=2.36.46` (first with `--platform-version`), `uv`, `zip`, `nbformat` (tests).
+Python 3.10+ (package built for 3.12 arm64), uv. Demo 01: `strands-agents[openai]==1.70.0` (MemoryManager, ModelExtractor),
+`neo4j==6.4.1`, `python-dotenv`, `pytest`, `jupyter`. Runtime adds `bedrock-agentcore==1.30.0`, `mcp-proxy-for-aws==2.0.1`, `boto3==1.45.2`. Requirements are exact pins (tested). Deploy side: boto3 `1.45.2` (`platformVersion` in `CreateAgentRuntime` needs >=1.43.95), AWS CLI v2 `>=2.36.46` (first with `--platform-version`), `uv`, `zip`, `nbformat` (tests).
 CDK: `aws-cdk-lib==2.273.0` (first with Runtime `platform_version`, schema 54, works with CDK CLI 2.1126.0).
 Keys come from the shell: `OPENAI_API_KEY`, `TAVILY_API_KEY` (`TAVILY_KEY` also works).
 Demo 01 `.env`: only `NEO4J_URI`, `NEO4J_USERNAME` (or `NEO4J_USER`), `NEO4J_PASSWORD`, `NEO4J_DATABASE`; AuraDB block

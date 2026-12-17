@@ -94,7 +94,7 @@ The model reads every tool's name, description and parameters on every call of t
 - A [Tavily API key](https://app.tavily.com/home) in `TAVILY_API_KEY` (or `TAVILY_KEY`)
 - Neo4j: a [Neo4j AuraDB](https://neo4j.com/product/auradb/) instance, or a local Neo4j Community instance started with `scripts/setup_local_neo4j.sh` (no Docker)
 - Demo 01: `OPENAI_API_KEY`
-- Demo 02: AWS credentials that can create IAM roles, Secrets Manager secrets, an S3 bucket and AgentCore resources, with access to an Amazon Bedrock model (default Claude Sonnet 4.5); `uv` and `zip` to build the code package; and boto3 `>= 1.43.95`, AWS CLI v2 `>= 2.36.46` or the AWS CDK CLI
+- Demo 02: AWS credentials that can create IAM roles, Secrets Manager secrets, an S3 bucket and AgentCore resources, with access to an Amazon Bedrock model (default Claude Sonnet 4.6); `uv` and `zip` to build the code package; and boto3 `>= 1.43.95`, AWS CLI v2 `>= 2.36.46` or the AWS CDK CLI
 
 ## How do I run it?
 

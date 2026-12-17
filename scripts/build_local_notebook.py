@@ -63,7 +63,7 @@ model = OpenAIModel(model_id="gpt-4o-mini")
 
 # Amazon Bedrock, as the agent runs on AgentCore (Demo 02):
 # from strands.models import BedrockModel
-# model = BedrockModel(model_id="us.anthropic.claude-sonnet-4-5-20250929-v1:0", region_name="us-east-1")
+# model = BedrockModel(model_id="us.anthropic.claude-sonnet-4-6", region_name="us-east-1")
 """)
 md("""
 ## The web tools
