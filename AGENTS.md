@@ -85,7 +85,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 ## Current state (2026-11-17)
 - Rebuilt on the Strands harness after Eli's review (previous version had a hidden `build_agent`, hand-seeded facts,
   Python loops counting calls, closed questions about AgentCore, and missed the `TAVILY_KEY` env var).
-- Verified: notebook executed end to end (OpenAI small model, since retired; historical, Tavily remote MCP, local Neo4j): session 1, 3 questions,
+- Verified: notebook executed end to end (historical run, OpenAI small model since retired; Tavily remote MCP, local Neo4j): session 1, 3 questions,
   3 Tavily searches, 8 facts from 2 sources; session 2 (new Agent, same graph) answered 2 questions with 0 searches;
   agent without the graph made 2 searches for the same question. 8 store tests and 5 static tests pass; `cdk synth`
   works; arm64 package builds (117 MB).
