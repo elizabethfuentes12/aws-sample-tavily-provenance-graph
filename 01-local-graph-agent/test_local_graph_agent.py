@@ -17,7 +17,7 @@ print("OpenAI key:", bool(os.getenv("OPENAI_API_KEY")), "| Tavily key:", bool(TA
 
 from strands.models.openai import OpenAIModel
 
-model = OpenAIModel(model_id="gpt-4o-mini")
+model = OpenAIModel(model_id="gpt-6-luna")
 
 # Amazon Bedrock, as the agent runs on AgentCore (Demo 02):
 # from strands.models import BedrockModel

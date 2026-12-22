@@ -51,7 +51,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
   same tools from the Gateway), `MemoryManager(stores=[web_facts], search_tool_config=RECALL_TOOL)` (injection +
   `recall_web_facts`), store `extraction` = `InvocationTrigger` + `ModelExtractor` (agent's own model, facts carry
   subject/predicate/object/source_url in metadata), `hooks=[web_facts]` (records Tavily URLs).
-- Local model: OpenAI `gpt-4o-mini`, Bedrock line commented in the notebook. Bedrock only on AgentCore.
+- Local model: OpenAI `gpt-6-luna`, Bedrock line commented in the notebook. Bedrock only on AgentCore.
 - `web_facts_store.py` and the `Agent(...)` wiring must stay identical in both demos (`tests/test_static.py`).
 - Store rules in `add()`: drop facts whose URL no web tool returned; drop facts whose subject/object is a number.
 - Not `neo4j-agent-memory`'s Neo4jMemoryStore: its LLM extraction supports OpenAI/Anthropic only, not Bedrock, so the
@@ -85,7 +85,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 ## Current state (2026-11-17)
 - Rebuilt on the Strands harness after Eli's review (previous version had a hidden `build_agent`, hand-seeded facts,
   Python loops counting calls, closed questions about AgentCore, and missed the `TAVILY_KEY` env var).
-- Verified: notebook executed end to end (OpenAI gpt-4o-mini, Tavily remote MCP, local Neo4j): session 1, 3 questions,
+- Verified: notebook executed end to end (historical run, OpenAI small model since retired; Tavily remote MCP, local Neo4j): session 1, 3 questions,
   3 Tavily searches, 8 facts from 2 sources; session 2 (new Agent, same graph) answered 2 questions with 0 searches;
   agent without the graph made 2 searches for the same question. 8 store tests and 5 static tests pass; `cdk synth`
   works; arm64 package builds (117 MB).
@@ -118,7 +118,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
 - Replaced Tavily's remote MCP locally (its description told the model to search "before answering any question about
   specific facts" and exposed 17 parameters; MCPClient cannot change a server's descriptions) with two `@tool` functions,
   and renamed the Gateway operations to match. `search_memory` (described for user preferences) became `recall_web_facts`.
-- Live results after the change. Local (gpt-4o-mini): session 1 searched 5 times, 14 facts; session 2 Tesla 0 searches,
+- Live results after the change. Local (historical run, since-retired OpenAI small model): session 1 searched 5 times, 14 facts; session 2 Tesla 0 searches,
   factories-vs-lithium 1; no-memory agent 1. AgentCore (Claude Sonnet 4.5, shared AuraDB graph, 36 facts): session A
   questions 1-3 recall + search, follow-up "which are South Korean?" no tools, "what was my first question?" no tools;
   session B Tesla answered from `recall_web_facts` only, follow-up "which is Japanese?" no tools.

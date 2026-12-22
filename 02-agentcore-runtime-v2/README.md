@@ -6,7 +6,7 @@
 
 | | Demo 01 (local) | Demo 02 (AgentCore) |
 |---|---|---|
-| model | `OpenAIModel("gpt-4o-mini")` | `BedrockModel(...)` |
+| model | `OpenAIModel("gpt-6-luna")` | `BedrockModel(...)` |
 | `web_tools` | `[search_web, read_web_page]`, two `@tool` functions on Tavily's API | `[MCPClient(aws_iam_streamablehttp_client(gateway_url))]`: the same two tools from AgentCore Gateway, key in AgentCore Identity |
 | Neo4j | local instance | AuraDB, credentials in Secrets Manager |
 
