@@ -59,7 +59,7 @@ OpenAI runs the local demo. On AgentCore (Demo 02) the same agent uses Amazon Be
 code("""
 from strands.models.openai import OpenAIModel
 
-model = OpenAIModel(model_id="gpt-4o-mini")
+model = OpenAIModel(model_id="gpt-6-luna")
 
 # Amazon Bedrock, as the agent runs on AgentCore (Demo 02):
 # from strands.models import BedrockModel

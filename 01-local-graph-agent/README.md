@@ -69,7 +69,7 @@ uv run jupyter lab test_local_graph_agent.ipynb     # or: uv run python test_loc
 uv run pytest                            # 8 deterministic tests of the store (Neo4j only)
 ```
 
-**AI Model Provider:** OpenAI (`gpt-4o-mini`) locally. The notebook keeps the Amazon Bedrock line commented: that is the model the same agent uses on AgentCore (Demo 02). Any Strands model provider works.
+**AI Model Provider:** OpenAI (`gpt-6-luna`) locally. The notebook keeps the Amazon Bedrock line commented: that is the model the same agent uses on AgentCore (Demo 02). Any Strands model provider works.
 
 ## Files
 

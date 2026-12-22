@@ -51,7 +51,7 @@ Demo 02 `.env`: `AWS_REGION`, `AGENT_RUNTIME_ARN`. CDK path secrets (`cdk/deploy
   same tools from the Gateway), `MemoryManager(stores=[web_facts], search_tool_config=RECALL_TOOL)` (injection +
   `recall_web_facts`), store `extraction` = `InvocationTrigger` + `ModelExtractor` (agent's own model, facts carry
   subject/predicate/object/source_url in metadata), `hooks=[web_facts]` (records Tavily URLs).
-- Local model: OpenAI `gpt-4o-mini`, Bedrock line commented in the notebook. Bedrock only on AgentCore.
+- Local model: OpenAI `gpt-6-luna`, Bedrock line commented in the notebook. Bedrock only on AgentCore.
 - `web_facts_store.py` and the `Agent(...)` wiring must stay identical in both demos (`tests/test_static.py`).
 - Store rules in `add()`: drop facts whose URL no web tool returned; drop facts whose subject/object is a number.
 - Not `neo4j-agent-memory`'s Neo4jMemoryStore: its LLM extraction supports OpenAI/Anthropic only, not Bedrock, so the
