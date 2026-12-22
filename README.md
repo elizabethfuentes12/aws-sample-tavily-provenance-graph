@@ -79,7 +79,7 @@ Questions are about EV batteries, factories and lithium. Counts are model behavi
 
 | Run | Session 1 (empty graph) | New session, "Who supplies the batteries in Tesla cars?" | Agent without the graph, same question |
 |---|---|---|---|
-| Local notebook (OpenAI `gpt-4o-mini`) | searched on each of 3 questions, 14 facts saved | **0 web searches** | 1 web search |
+| Local notebook (OpenAI, small model; measured before its retirement) | searched on each of 3 questions, 14 facts saved | **0 web searches** | 1 web search |
 | AgentCore (Amazon Bedrock, Claude Sonnet 4.5) | searched on questions 1-3; the follow-ups "which of those are South Korean?" and "what was my first question?" used no tool | **answered from `recall_web_facts` only** | — |
 
 For the Tesla question in a new session, the local run sent 1,125 input tokens with the graph and 2,737 without it, and the graph lookup took about 160 ms against a web search of 1.3-2.8 s. Saving facts costs one extra model call per turn (the extractor); an interval trigger instead of every turn lowers it.

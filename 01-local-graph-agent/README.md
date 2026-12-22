@@ -56,7 +56,7 @@ Two facts that mention the same entity share its node, so `search` returns the f
 | Session 2 | `new_session`, a new `Agent` with no history, same graph | answers a rephrased question and a combined one from the graph |
 | Without the graph | `no_memory`, Tavily only | searches again for the same question |
 
-One run on 2026-11-17 (gpt-4o-mini): session 1 made 3 Tavily searches and stored 8 facts from 2 sources; session 2 answered both questions with no web search; the agent without the graph made 2 searches. A second run, against Neo4j AuraDB: session 1 made 3 searches and stored 14 facts from 4 sources; in session 2 the Tesla question needed no search and the factories-and-lithium question made 1; the agent without the graph made 1. These counts are model behavior and change between runs.
+One run on 2026-11-17 (a since-retired OpenAI small model; the demo now defaults to gpt-6-luna and these counts are not re-measured): session 1 made 3 Tavily searches and stored 8 facts from 2 sources; session 2 answered both questions with no web search; the agent without the graph made 2 searches. A second run, against Neo4j AuraDB: session 1 made 3 searches and stored 14 facts from 4 sources; in session 2 the Tesla question needed no search and the factories-and-lithium question made 1; the agent without the graph made 1. These counts are model behavior and change between runs.
 
 ## Quick Start
 
